@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bỏ dấu tiếng Việt & tạo slug — Remove Vietnamese Diacritics | EnterFun</title>
+<meta name="description" content="Bỏ dấu tiếng Việt, tạo slug cho đường dẫn web, giữ nguyên chữ hoa/thường. Chạy hoàn toàn trên trình duyệt. Remove Vietnamese diacritics and generate URL slugs, 100% local.">
+<style>
+:root{--card:#fff;--ink:#1d2b1f;--muted:#5d6f60;--line:#dce8dc;--accent:#15803d;--accent2:#0e7490;--radius:16px;--shadow:0 10px 30px rgba(20,80,40,.10)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:linear-gradient(160deg,#e9f7ec,#e8f6f9 60%,#eef7ee);color:var(--ink);min-height:100vh;padding:20px 14px 40px}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:10px 0 22px}
+h1{font-size:clamp(26px,4.5vw,38px);line-height:1.15;letter-spacing:-.5px}
+h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:8px;font-size:15px;line-height:1.55;max-width:620px}
+.lang{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;flex-shrink:0;box-shadow:var(--shadow)}
+.lang button{border:0;background:transparent;padding:7px 16px;border-radius:999px;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
+.lang button.on{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-bottom:20px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:7px}
+textarea{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;line-height:1.6;font-family:inherit;background:#fcfffc;color:var(--ink);resize:vertical;min-height:110px}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(21,128,61,.15)}
+textarea[readonly]{background:#f6fbf6;font-weight:600}
+.counts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:10px;color:var(--muted);font-size:13.5px}
+.counts b{color:var(--accent)}
+.opts{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:18px;align-items:center}
+.opt{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;cursor:pointer}
+.opt input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+select{padding:8px 10px;border:1.5px solid var(--line);border-radius:9px;font-family:inherit;font-size:14px;font-weight:600;background:#fff;color:var(--ink)}
+.examples{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.examples span{font-size:13px;color:var(--muted);font-weight:600}
+.chip{border:1.5px solid var(--line);background:#f2faf3;color:var(--accent);border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+.chip:hover{border-color:var(--accent)}
+.out-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.out-head label{margin:0}
+.btn{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;background:#e9f7ec;color:var(--accent);border:1.5px solid var(--line);flex-shrink:0}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.slug-out{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all;background:#f6fbf6;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;min-height:50px;line-height:1.6}
+.slug-out.empty{color:var(--muted);font-family:inherit}
+.privacy{background:#eafaf2;border:1px solid #bfe8d4;color:#14532d;border-radius:12px;padding:13px 16px;font-size:13.5px;line-height:1.6}
+footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.8}
+footer a{color:var(--accent);font-weight:600;text-decoration:none}
+footer a:hover{text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#1d2b1f;color:#fff;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:600;transition:transform .25s;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1><span class="grad" data-vi="Bỏ dấu tiếng Việt" data-en="Remove Vietnamese diacritics">Bỏ dấu tiếng Việt</span></h1>
+    <p class="sub" data-vi="Chuyển tiếng Việt có dấu thành không dấu và tạo slug (đường dẫn web thân thiện) — dùng cho tên file, đường link, nội dung chuyển khoản, nhập liệu hệ thống cũ."
+       data-en="Convert accented Vietnamese text to plain text and generate a clean URL slug — handy for file names, links, bank transfer messages and legacy systems."></p>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="btnVi" class="on" onclick="setLang('vi')">VI</button>
+    <button id="btnEn" onclick="setLang('en')">EN</button>
+  </div>
+</header>
+
+<section class="card">
+  <label for="input" data-vi="Văn bản gốc (có dấu)" data-en="Original text (with diacritics)">Văn bản gốc (có dấu)</label>
+  <textarea id="input" data-vi-ph="Gõ hoặc dán tiếng Việt có dấu vào đây…" data-en-ph="Type or paste Vietnamese text here…"
+            placeholder="Gõ hoặc dán tiếng Việt có dấu vào đây…">Mâm Nhà Mình — Cùng nấu, cùng vui! Bữa cơm gia đình đầm ấm ở Đà Nẵng.</textarea>
+  <div class="counts" id="counts"></div>
+  <div class="opts">
+    <label class="opt"><input type="checkbox" id="keepCase" checked onchange="render()">
+      <span data-vi="Giữ nguyên chữ HOA / thường" data-en="Keep UPPER / lower case">Giữ nguyên chữ HOA / thường</span></label>
+    <label class="opt"><span data-vi="Dấu nối slug:" data-en="Slug separator:">Dấu nối slug:</span>
+      <select id="sep" onchange="render()">
+        <option value="-">- (gạch ngang)</option>
+        <option value="_">_ (gạch dưới)</option>
+      </select></label>
+    <button class="btn" onclick="clearAll()"><span data-vi="Xóa hết" data-en="Clear">Xóa hết</span></button>
+  </div>
+  <div class="examples">
+    <span data-vi="Ví dụ:" data-en="Examples:">Ví dụ:</span>
+    <button class="chip" onclick="tryExample(0)">Địa chỉ</button>
+    <button class="chip" onclick="tryExample(1)">Tiêu đề bài viết</button>
+    <button class="chip" onclick="tryExample(2)">Chữ khó: ƯỚ Ệ Ỡ</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="out-head">
+    <label for="output" data-vi="Kết quả không dấu" data-en="Result without diacritics">Kết quả không dấu</label>
+    <button class="btn" id="copyOut" onclick="copyText('output')"><span data-vi="Sao chép" data-en="Copy">Sao chép</span></button>
+  </div>
+  <textarea id="output" readonly></textarea>
+  <div style="height:20px"></div>
+  <div class="out-head">
+    <label data-vi="Slug (đường dẫn web)" data-en="Slug (web URL)">Slug (đường dẫn web)</label>
+    <button class="btn" id="copySlug" onclick="copyText('slug')"><span data-vi="Sao chép slug" data-en="Copy slug">Sao chép slug</span></button>
+  </div>
+  <div class="slug-out" id="slug"></div>
+</section>
+
+<div class="privacy" data-vi="🔒 Riêng tư tuyệt đối: văn bản của bạn chỉ xử lý trên trình duyệt này, không gửi đi đâu."
+     data-en="🔒 Fully private: your text is processed only in this browser and never sent anywhere."></div>
+
+<footer>
+  <span data-vi="Một công cụ nhỏ của" data-en="A small tool by"></span>
+  <a href="https://www.enterfun.app/tools/bo-dau-tieng-viet" target="_blank" rel="noopener">EnterFun</a>
+  · <span data-vi="Tác giả" data-en="Author"></span>: Lê Trung Dũng · MIT License
+</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* Remove Vietnamese diacritics: NFD decomposition strips tone marks,
+   circumflex/breve/horn combining marks; đ/Đ do not decompose, handled apart. */
+function removeDiacritics(s){
+  return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/đ/g,"d").replace(/Đ/g,"D");
+}
+function convertText(s,keepCase){
+  var out=removeDiacritics(s);
+  return keepCase?out:out.toLowerCase();
+}
+function makeSlug(s,sep){
+  sep=sep||"-";
+  return removeDiacritics(s).toLowerCase()
+    .replace(/[^a-z0-9]+/g,sep)
+    .replace(new RegExp("^\\"+sep+"+|\\"+sep+"+$","g"),"");
+}
+function countStats(s){
+  var chars=[...s].length;
+  var words=s.trim()?s.trim().split(/\s+/).length:0;
+  var lines=s?s.split("\n").length:0;
+  return {chars:chars,words:words,lines:lines};
+}
+
+/* ---------- UI ---------- */
+var lang="vi";
+var EXAMPLES=[
+  "Số 18 Phạm Hùng, phường Mỹ Đình, quận Nam Từ Liêm, Hà Nội",
+  "10 Mẹo Nấu Ăn Ngon Cho Bữa Cơm Gia Đình Bận Rộn",
+  "ƯỚ Ệ Ỡ ĐẶC SẢN: phở, bún chả, cơm tấm, bánh mì, gỏi cuốn, chè đậu xanh"
+];
+var T={
+  vi:{chars:"ký tự",words:"từ",lines:"dòng",outChars:"ký tự sau khi bỏ dấu",
+      slugEmpty:"Slug sẽ hiện ở đây…",copied:"Đã sao chép ✓",copyFail:"Không sao chép được, hãy chọn và copy thủ công."},
+  en:{chars:"characters",words:"words",lines:"lines",outChars:"characters after conversion",
+      slugEmpty:"Your slug will appear here…",copied:"Copied ✓",copyFail:"Copy failed — please select and copy manually."}
+};
+function $(id){return document.getElementById(id);}
+function setLang(l){
+  lang=l;document.documentElement.lang=l;
+  $("btnVi").classList.toggle("on",l==="vi");
+  $("btnEn").classList.toggle("on",l==="en");
+  document.querySelectorAll("[data-vi]").forEach(function(el){el.textContent=el.getAttribute("data-"+l);});
+  document.querySelectorAll("[data-vi-ph]").forEach(function(el){el.placeholder=el.getAttribute("data-"+l+"-ph");});
+  try{localStorage.setItem("bodau-lang",l);}catch(e){}
+  render();
+}
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show");},2200);
+}
+function render(){
+  var input=$("input").value;
+  var out=convertText(input,$("keepCase").checked);
+  $("output").value=out;
+  var slug=makeSlug(input,$("sep").value);
+  var slugEl=$("slug");
+  slugEl.textContent=slug||T[lang].slugEmpty;
+  slugEl.classList.toggle("empty",!slug);
+  $("copyOut").disabled=!out;
+  $("copySlug").disabled=!slug;
+  var st=countStats(input),stOut=countStats(out);
+  $("counts").innerHTML=
+    "<span><b>"+st.chars+"</b> "+T[lang].chars+"</span>"+
+    "<span><b>"+st.words+"</b> "+T[lang].words+"</span>"+
+    "<span><b>"+st.lines+"</b> "+T[lang].lines+"</span>"+
+    "<span><b>"+stOut.chars+"</b> "+T[lang].outChars+"</span>";
+}
+function tryExample(i){$("input").value=EXAMPLES[i];render();$("input").focus();}
+function clearAll(){$("input").value="";render();$("input").focus();}
+function copyText(which){
+  var text=which==="slug"?makeSlug($("input").value,$("sep").value):$("output").value;
+  if(!text)return;
+  function done(){toast(T[lang].copied);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){toast(T[lang].copyFail);});
+  }else{
+    var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){toast(T[lang].copyFail);}
+    ta.remove();
+  }
+}
+if(typeof document!=="undefined"&&document.getElementById("input")){
+  $("input").addEventListener("input",render);
+  var saved="vi";try{saved=localStorage.getItem("bodau-lang")||"vi";}catch(e){}
+  setLang(saved==="en"?"en":"vi");
+}
+</script>
+</body>
+</html>
